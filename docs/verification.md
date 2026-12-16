@@ -1,3 +1,14 @@
+# Production verification
+
+On December 16, 2026, Chromium opened [SunSeat](https://sunseat-five.vercel.app/) over public HTTPS without authentication. Both browser runs submitted December 17 at 08:00 Asia/Colombo through the deployed API and received HTTP 200. Both rendered the seat recommendation without horizontal overflow, opened a Leaflet sunlight popup and switched to dark mode.
+
+| Browser | Journey | Recommendation |
+|---|---|---|
+| [1366 px desktop](live-1366.png) | Colombo to Kandy | Left |
+| [390 px touch emulation](live-390.png) | Kandy to Colombo | Right |
+
+The same-origin API health check and OpenAPI schema responded successfully. These live tests used OSRM. The local suite also includes a separate passing test for the Vercel ASGI mount.
+
 # Verification on Windows
 
 Python 3.14.6, Node 26.15.0 and Chromium headless shell. Local checks ran on December 16, 2026.
@@ -22,4 +33,4 @@ OSRM driving geometry for December 17, 2026 at 08:00 Asia/Colombo. All five API 
 
 ## Limits of verification
 
-Automated morning, noon, evening and night cases use labeled synthetic geometry. ORS response parsing used a fixture. GPS denial and motion tests used simulated inputs. No outdoor ride, physical handset, production hosting, ORS account or remote CI run was verified. The browser adapter uses the reserved sunseat.test origin. It cannot validate public DNS, TLS, CORS or deployment connectivity.
+Automated morning, noon, evening and night cases use labeled synthetic geometry. ORS response parsing used a fixture. GPS denial and motion tests used simulated inputs. No outdoor ride, physical handset or live ORS credential was tested. The browser adapter uses the reserved sunseat.test origin. It cannot validate public DNS, TLS, CORS or deployment connectivity.

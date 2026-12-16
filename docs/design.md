@@ -66,13 +66,16 @@ sequenceDiagram
   B-->>U: Seat illustration and route
 ```
 
-## Intended deployment
+## Vercel deployment
 ```mermaid
 flowchart TD
   GitHub --> Checks[Actions tests]
-  GitHub --> Vercel[Static Vite build]
-  GitHub --> Render[FastAPI web service]
-  Browser --> Vercel
-  Browser -->|HTTPS with allowed origin| Render
-  Render -->|server secret| ORS
+  Source[SunSeat repository root] --> Vercel[Vercel Hobby]
+  Vercel --> Assets[Vite static assets]
+  Vercel --> API[Python function mounted at /api]
+  Browser --> Assets
+  Browser -->|Same origin HTTPS| API
+  API --> Router[OSRM or OpenRouteService]
+  API --> Geocoder[Nominatim]
+  API --> Clouds[Open-Meteo]
 ```

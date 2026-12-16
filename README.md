@@ -1,10 +1,12 @@
 # SunSeat
 
+**[Open SunSeat](https://sunseat-five.vercel.app/)** · [Live API documentation](https://sunseat-five.vercel.app/api/docs) · [Health check](https://sunseat-five.vercel.app/api/health)
+
 Choose the side of a bus that is likely to spend less time in direct sun. Plan Sri Lankan journeys or search worldwide. Compare three departure times, inspect the sunlight along the route or enable live recommendations while moving.
 
 ![Desktop planner](docs/1366.png)
 
-[Mobile view](docs/390.png) · [Analysis screenshot](docs/result.png) · [Verification report](docs/verification.md) · [Architecture and mathematics](docs/design.md) · [OpenAPI](docs/openapi.json)
+[Mobile view](docs/390.png) · [Live desktop result](docs/live-1366.png) · [Live mobile result](docs/live-390.png) · [Verification report](docs/verification.md) · [Architecture and mathematics](docs/design.md) · [OpenAPI](docs/openapi.json)
 
 ## Try it
 
@@ -51,7 +53,7 @@ The React and Vite client uses Tailwind, Lucide, Leaflet and React Leaflet. The 
 - backend/app contains endpoints, validation, providers, timing, geometry and exposure modules.
 - backend/tests and frontend/src/App.test.jsx cover the core contracts. frontend/smoke.mjs exercises the built UI.
 - docs contains five Mermaid diagrams, calculation notes, screenshots and API schema.
-- .github/workflows runs lint, tests and builds. render.yaml and frontend/vercel.json describe hosting.
+- .github/workflows runs lint, tests and builds. The root vercel.json builds frontend/dist and sends /api requests to api/server.py.
 
 ## API
 
@@ -86,14 +88,13 @@ Road estimates can differ from bus routes, traffic and stops. Clouds, trees, str
 
 With the virtual environment active, run `python -m pytest -q` from backend. From frontend run `npm run lint`, `npm test` and `npm run build`. For optional network checks install the test browser with `npx playwright install chromium --only-shell`, then run `node smoke.mjs` from frontend. This updates screenshots and calls real services. Use only for occasional manual verification. See [results](docs/verification.md).
 
-## Hosting checklist
+## Vercel hosting
 
-1. Push the main branch to an empty SunSeat GitHub repository. Review Actions results before releasing.
-2. In Render import render.yaml as a Blueprint. Keep the free web service plan. Set ORS_API_KEY, USER_AGENT and CORS_ORIGINS. Verify /health and /docs at the generated backend origin.
-3. Import frontend as the Vercel project root. Set VITE_API_URL to that HTTPS backend origin and deploy. Update Render CORS_ORIGINS to the exact Vercel origin, restart and retest.
-4. Verify browser search, Colombo–Kandy, night, map, comparison and GPS on desktop and mobile over HTTPS. Record a public URL only after validation. No public deployment has been verified.
+Deploy the repository root with the Vercel CLI using `vercel deploy --prod` in a Hobby workspace. Use the Other framework preset and the committed build settings. Leave VITE_API_URL unset. React calls the same origin under /api. The root requirements.txt pins runtime packages and .python-version selects Python 3.14. No separate backend host is required.
 
-Before public traffic, configure abuse protection and provider quotas. Use one API process for the in-memory Nominatim cache and rate limit. Switch to a shared limiter or dedicated geocoder for multiple workers. Follow the [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/) and [tile policy](https://operations.osmfoundation.org/policies/tiles/). Review provider terms and usage limits before increasing traffic.
+After publishing, check /api/health and /api/docs. To repeat the browser checks, set SUNSEAT_URL to the production HTTPS origin without a trailing slash, then run `node live.mjs` inside frontend with Playwright Chromium installed. This makes real routing requests and overwrites the live screenshots.
+
+This is a low-volume personal project. Public OSRM availability and rate limits can affect journeys. Set ORS_API_KEY in Vercel for OpenRouteService. The Nominatim cache and throttle are per function instance. Configure a shared rate limiter or dedicated geocoder before expanding traffic. Follow the [Nominatim policy](https://operations.osmfoundation.org/policies/nominatim/) and [tile policy](https://operations.osmfoundation.org/policies/tiles/). Review provider terms and usage limits before increasing traffic.
 
 Search terms and coordinates reach external providers as described under How it works. Live readings go to the API. The UI keeps four recent non-GPS journeys locally. Clear them on shared devices. Review host logs and retention before publishing.
 
