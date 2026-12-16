@@ -1,8 +1,17 @@
 import os
+from datetime import UTC, datetime
 
 from dotenv import load_dotenv
 from fastapi import FastAPI, HTTPException, Query
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import AwareDatetime, BaseModel, Field
+
+from .analysis import analyze
+from .geo import motion
+from .models import Point, Route, Trip
+from .places import lock, lookup
+from .providers import fetch, road
+from .solar import solar
 
 load_dotenv()
 app = FastAPI(title="SunSeat")
@@ -21,11 +30,6 @@ def health():
     return {"status": "ok"}
 
 
-from .analysis import analyze
-from .models import Route, Trip
-from .providers import road
-
-
 @app.post("/route")
 def route(pair: Route):
     return road(pair)
@@ -40,15 +44,6 @@ def analysis(trip: Trip):
 def compare(trip: Trip):
     path = road(trip)
     return [analyze(trip, path, i, False) for i in (-60, 0, 60)]
-
-
-from datetime import UTC, datetime
-
-from pydantic import AwareDatetime, BaseModel, Field
-
-from .geo import motion
-from .models import Point
-from .solar import solar
 
 
 class Observation(BaseModel):
@@ -82,9 +77,6 @@ def live(move: Movement):
     return solar(move.point, datetime.now(UTC), heading)
 
 
-from .places import lock, lookup
-
-
 @app.get("/search")
 def search(q: str = Query(min_length=2, max_length=120)):
     if len(q.strip()) < 2:
@@ -95,9 +87,6 @@ def search(q: str = Query(min_length=2, max_length=120)):
         return lookup(q.strip().casefold())
     finally:
         lock.release()
-
-
-from .providers import fetch
 
 
 @app.get("/weather")
