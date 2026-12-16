@@ -66,3 +66,18 @@ def live(move: Movement):
     if move.accuracy>50 or distance<max(12,move.accuracy*2) or distance/move.elapsed>65 or move.elapsed>120:
         raise HTTPException(422,'Waiting for reliable GPS movement')
     return solar(move.point,datetime.now(UTC),heading)
+
+
+from .places import lookup, lock
+
+
+@app.get('/search')
+def search(q: str = Query(min_length=2,max_length=120)):
+    if len(q.strip())<2:
+        raise HTTPException(422,'Enter a place name')
+    if not lock.acquire(False):
+        raise HTTPException(429,'Another search is active. Please retry shortly.')
+    try:
+        return lookup(q.strip().casefold())
+    finally:
+        lock.release()
