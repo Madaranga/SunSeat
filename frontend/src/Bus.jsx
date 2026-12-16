@@ -22,7 +22,7 @@ export default function Bus({ best, row }) {
           </div>
         ))}
       </div>
-      {row.side !== "night" && (
+      {row && row.side !== "night" && (
         <Sun
           color="#e88400"
           size={30}

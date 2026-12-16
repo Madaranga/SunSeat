@@ -31,7 +31,11 @@ export default function Results({ analysis: { result: r, trip, title } }) {
       W(e.message);
     }
   }
-  const row = r.segments[0];
+  const exposed =
+    r.best === "left" ? "right" : r.best === "right" ? "left" : null;
+  const row = exposed
+    ? { side: exposed, angle: exposed === "right" ? 90 : 270 }
+    : null;
   return (
     <div ref={ref} className="grid gap-5 my-6">
       <section className="card">
@@ -50,8 +54,11 @@ export default function Results({ analysis: { result: r, trip, title } }) {
           <div className="text-center">
             <Bus best={r.best} row={row} />
             <small>
-              First segment ·{" "}
-              {row.side === "night" ? "Below horizon" : "Sun from " + row.side}
+              {exposed
+                ? "More direct sun on the " + exposed + " over the whole trip"
+                : r.percent.night === 100
+                  ? "Sun below the horizon"
+                  : "Equal exposure on both sides"}
             </small>
           </div>
           <div>
