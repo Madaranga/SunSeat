@@ -188,3 +188,17 @@ test("at night the map hides the solar ray and stopping clears the map",async ()
   fireEvent.click(screen.getByText("Stop tracking"));
   expect(document.querySelector(".leaflet-container")).toBeNull();
 });
+
+test("a device compass rotates the arrow without making up seat advice", async () => {
+  vi.stubGlobal("DeviceOrientationEvent", class {});
+  const {emit} = setup();
+  await emit(80);
+  fireEvent.click(screen.getByText("Enable compass"));
+  const sensor = new Event("deviceorientationabsolute");
+  Object.assign(sensor, {absolute:true, alpha:270});
+  act(() => window.dispatchEvent(sensor));
+  expect(document.querySelector(".heading-ray").style.transform).toBe("rotate(90deg)");
+  expect(screen.queryByText(/Choose/)).toBeNull();
+  fireEvent.click(screen.getByText("Stop tracking"));
+  expect(document.querySelector(".gps-symbol")).toBeNull();
+});

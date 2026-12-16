@@ -70,12 +70,12 @@ export default function Place({ value, set, from, recent, remember }) {
   const choices = matches ?? local;
 
   useEffect(() => {
-    if (!open || !value.editing || prefix.length < 3) return;
+    if (!open || !value.editing || prefix.length < 3 || matches !== null) return;
     const id = ++request.current;
     const controller = new AbortController();
     pending.current = controller;
     const timer = setTimeout(async () => {
-      if (id !== request.current) return;
+      if (id !== request.current || controller.signal.aborted) return;
       say("Finding places…");
       try {
         const data = await api("suggest?q=" + encodeURIComponent(prefix), undefined,
@@ -97,6 +97,7 @@ export default function Place({ value, set, from, recent, remember }) {
     return () => {
       clearTimeout(timer);
       controller.abort();
+      if (pending.current === controller) pending.current = null;
     };
   }, [value, open, prefix]);
 
@@ -224,6 +225,7 @@ export default function Place({ value, set, from, recent, remember }) {
       </div>
       {open && (
         <div className="choices">
+          <div className="suggest-hint">Suggestions via Photon after 3 characters</div>
           <div id={label + "-matches"} role="listbox" aria-label={label + " suggestions"}>
             {choices.map((p, i) => (
               <button type="button" role="option" id={label + i}

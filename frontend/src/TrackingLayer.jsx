@@ -15,7 +15,7 @@ export default function TrackingLayer({ tracking, bounds }) {
     return { node, icon };
   }, []);
   useEffect(() => {
-    if (!follow && riding) map.fitBounds(bounds, { padding: [60, 60], maxZoom: 17 });
+    if (!follow && riding) map.fitBounds(bounds, { padding: [Math.min(96, map.getSize().x / 3), 96], maxZoom: 17 });
   }, [map, bounds, riding, refocus]); // Refit on trip change or explicit overview.
   useEffect(() => {
     if (follow) map.setView([lat, lon], map.getZoom() < 12 ? 16 : map.getZoom(), { animate: false });

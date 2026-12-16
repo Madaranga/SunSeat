@@ -42,7 +42,7 @@ function useCompass() {
         ? e.webkitCompassHeading
         : e.absolute && Number.isFinite(e.alpha) ? 360 - e.alpha : null;
       if (angle == null) return;
-      setHeading(Math.round(angle + (window.screen.orientation?.angle ?? 0)) % 360);
+      setHeading((360 + Math.round(angle + (window.screen.orientation?.angle ?? 0))) % 360);
       setNote("");
       clearTimeout(expiry);
       expiry = setTimeout(() => {
@@ -76,7 +76,7 @@ function RideSummary({ ride }) {
         <span>{minutes(duration[s])} sun · {Math.round(percent[s])}%</span>
       </div>)}
     </div>
-    <small>{percent.night === 100 ? "Sun below the horizon for this trip." :
+    <small>{percent.night === 100 ? "Sun below the horizon for this trip." : data.best === "either" ? "Both sides have equal exposure." :
       "Green means less side sunlight. Conditions can change at each turn."}{" "}
       {data.provider} driving estimate from boarding. Your bus may take another route.</small>
   </div>;
@@ -176,7 +176,7 @@ export default function LiveMap({ point, accuracy, row, sun, course }) {
       {!ride && compass.note && <small>{compass.note}</small>}
       <RouteMap key={ride ? "ride" : "gps"} data={ride?.data}
         tracking={{ point, accuracy, sun, heading: arrow, follow, refocus, pause: () => setFollow(false) }} />
-      <small>North is up. Blue shows direction. The gold ray points toward the sun. {ride && "Route colors show which side gets sunlight."}</small>
+      <small>North is up. The blue arrow shows direction. {sun?.elevation > 0 && "The gold ray points toward the sun."} {ride && "Drag the time slider to check the journey. The marker stays live."}</small>
     </>}
   </div>;
 }
