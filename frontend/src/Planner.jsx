@@ -7,6 +7,12 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import Place, { cities } from "./Place";
+
+// Keep the selected calendar day independent of the device's UTC offset.
+const displayDate = new Intl.DateTimeFormat("en-US", {
+  month: "short", day: "numeric", year: "numeric", timeZone: "UTC",
+});
+
 function uniquePlaces(places) {
   const seen = new Set();
   return places.filter((place) => {
@@ -155,10 +161,14 @@ export default function Planner({ onResult }) {
             <Place value={b} set={B} recent={suggestions} remember={remember} />
           </div>
           <div className="dates grid gap-4 mt-5">
-            <label>
-              Departure date
+            <div className="min-w-0">
+              <label htmlFor="departure-date">Departure date</label>
               <span className="picker-box">
+                <span className="picker-value" aria-hidden="true">
+                  {date ? displayDate.format(new Date(date + "T00:00:00Z")) : "Select date"}
+                </span>
                 <input
+                  id="departure-date"
                   className="field"
                   type="date"
                   required
@@ -166,11 +176,15 @@ export default function Planner({ onResult }) {
                   onChange={(e) => setDate(e.target.value)}
                 />
               </span>
-            </label>
-            <label>
-              Departure time
+            </div>
+            <div className="min-w-0">
+              <label htmlFor="departure-time">Departure time</label>
               <span className="picker-box">
+                <span className="picker-value" aria-hidden="true">
+                  {time || "Select time"}
+                </span>
                 <input
+                  id="departure-time"
                   className="field"
                   type="time"
                   required
@@ -178,7 +192,7 @@ export default function Planner({ onResult }) {
                   onChange={(e) => setTime(e.target.value)}
                 />
               </span>
-            </label>
+            </div>
             <button className="primary">
               {busy ? (
                 <>

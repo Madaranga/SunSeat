@@ -201,6 +201,9 @@ label {
   color: var(--green);
   border: 0;
 }
+.picker-value {
+  display: none;
+}
 .picker-box {
   display: block;
 }
@@ -387,6 +390,8 @@ details {
     gap: 5px;
     font-size: 16px;
   }
+}
+@media (max-width: 760px), (pointer: coarse) {
   /* Keep the visible border within the grid even on native mobile pickers. */
   .picker-box {
     margin-top: 7px;
@@ -409,6 +414,39 @@ details {
     outline: none;
     padding-inline: 6px;
     font-size: clamp(14px, 3.8vw, 16px);
+  }
+}
+/* iOS positions native picker text independently of the field height.
+   Center a readout and keep the native control as the entire tap target. */
+@media (pointer: coarse) {
+  .picker-box {
+    position: relative;
+    display: grid;
+    place-items: center;
+    height: 54px;
+  }
+  .picker-value {
+    display: block;
+    pointer-events: none;
+    white-space: nowrap;
+    font-size: clamp(14px, 3.8vw, 16px);
+    font-weight: 500;
+    line-height: 1.2;
+  }
+  .dates .picker-box input.field {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    font-size: 16px;
+    opacity: 0;
+  }
+  .picker-box input::-webkit-calendar-picker-indicator {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
   }
 }
 @media (max-width: 480px) {
