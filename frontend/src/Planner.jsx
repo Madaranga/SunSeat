@@ -5,7 +5,7 @@ import Place,{cities} from './Place'
 export default function Planner({onResult}){
  const [a,A]=useState(cities[0]),[b,B]=useState(cities[1])
  const [date,D]=useState(new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Colombo'}).format(new Date())),[time,T]=useState('08:00')
- const [recent,save]=useState(()=>JSON.parse(localStorage.trips||'[]'))
+ const [recent,save]=useState(()=>{try{return JSON.parse(localStorage.trips||'[]')}catch{return []}})
  const [busy,wait]=useState(false),[error,warn]=useState('')
  async function submit(e){
  e.preventDefault();warn('')
@@ -20,7 +20,7 @@ export default function Planner({onResult}){
  onResult({result,trip,title:start.name+' → '+end.name})
  if(!start.gps&&!end.gps){
  const next=[[start,end],...recent.filter(([x,y])=>x.name!==start.name||y.name!==end.name)].slice(0,4)
- save(next);localStorage.trips=JSON.stringify(next)
+ save(next);try{localStorage.trips=JSON.stringify(next)}catch{warn('History could not be saved on this device.')}
  }
  }catch(e){warn(e.message)}finally{wait(false)}
  }

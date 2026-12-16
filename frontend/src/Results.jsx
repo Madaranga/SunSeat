@@ -2,7 +2,7 @@ import {useEffect,useRef,useState} from 'react'
 import Bus from './Bus'
 import RouteMap from './RouteMap'
 import {api} from './api'
-const minutes=s=>Math.round(s/60)+' min'
+const minutes=s=>s>0&&s<30?'<1 min':Math.round(s/60)+' min'
 const local=t=>t.slice(11,16)
 export default function Results({analysis:{result:r,trip,title}}){
  const ref=useRef(null),[compare,C]=useState(null),[weather,W]=useState('')
