@@ -57,8 +57,15 @@ export function useTravel() {
     }
     function fail(error) {
       if (!active) return;
-      reset();
       const denied = error.code === 1;
+      // A provider may report POSITION_UNAVAILABLE between two valid fixes.
+      // Preserve only the recent baseline, never the old recommendation.
+      if (!denied && gps && anchor && Date.now() - anchor.timestamp < staleMs) {
+        request?.abort();
+        request = null;
+        lastSample = null;
+        sun = null;
+      } else reset();
       set({
         ...empty,
         gps: denied ? "Blocked" : "Unavailable",

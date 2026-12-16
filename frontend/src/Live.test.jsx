@@ -142,3 +142,10 @@ test("temporary GPS failure followed by a fix keeps the watch running", async ()
   has("Stationary");
   expect(gps.clearWatch).not.toHaveBeenCalled();
 });
+test("a brief provider interruption between valid fixes retains a recent baseline", async () => {
+  const { gps, emit } = setup();
+  await emit(80);
+  act(() => gps.watchPosition.mock.calls[0][1]({ code: 2 }));
+  await emit(80);
+  has("Stationary");
+});
