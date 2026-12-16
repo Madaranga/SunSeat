@@ -1,102 +1,128 @@
-import { useState, useEffect } from "react";
-import { api } from "./api";
+import { Crosshair, Sun, Clock, Radio, ArrowUp, Activity } from "lucide-react";
+import { useTravel } from "./useTravel";
 import Bus from "./Bus";
+
+function degrees(angle) {
+  return angle == null ? "—" : (Math.round(angle) % 360) + "°";
+}
+function Metric({ icon, label, children }) {
+  return (
+    <div>
+      <dt>
+        {icon}
+        {label}
+      </dt>
+      <dd>{children}</dd>
+    </div>
+  );
+}
+function Compass({ bearing }) {
+  return (
+    <div className="travel-compass" aria-hidden="true">
+      <span>N</span>
+      <span>E</span>
+      <span>S</span>
+      <span>W</span>
+      {bearing != null ? (
+        <ArrowUp
+          size={38}
+          strokeWidth={3}
+          style={{ transform: "rotate(" + bearing + "deg)" }}
+        />
+      ) : (
+        <div>·</div>
+      )}
+    </div>
+  );
+}
 export default function Live() {
-  const [running, start] = useState(false),
-    [msg, M] = useState(""),
-    [row, R] = useState(null);
-  useEffect(() => {
-    if (!running) return;
-    if (!navigator.geolocation) {
-      M("GPS unavailable");
-      start(false);
-      return;
-    }
-    let prev,
-      active = true,
-      busy = false;
-    M("Waiting for GPS movement…");
-    const id = navigator.geolocation.watchPosition(
-      async (p) => {
-        if (!active || busy) return;
-        const c = p.coords,
-          point = [c.longitude, c.latitude],
-          elapsed = (p.timestamp - prev?.timestamp) / 1000;
-        if (c.accuracy > 50 || !prev || elapsed > 120) {
-          prev =
-            c.accuracy > 50
-              ? null
-              : { point, timestamp: p.timestamp, accuracy: c.accuracy };
-          R(null);
-          M(prev ? "Waiting for movement…" : "GPS accuracy is too low");
-          return;
-        }
-        if (elapsed < 4) return;
-        busy = true;
-        try {
-          const data = await api("live", {
-            previous: prev.point,
-            point,
-            elapsed,
-            accuracy: Math.max(prev.accuracy, c.accuracy),
-          });
-          if (active) {
-            R(data);
-            M("");
-            prev = { point, timestamp: p.timestamp, accuracy: c.accuracy };
-          }
-        } catch (e) {
-          if (active) {
-            R(null);
-            M(e.message);
-          }
-        } finally {
-          busy = false;
-        }
-      },
-      (e) => {
-        if (active) {
-          R(null);
-          M(
-            e.code === 1
-              ? "GPS permission denied. Allow location to use live mode."
-              : "GPS unavailable. Try again.",
-          );
-          start(false);
-        }
-      },
-      { enableHighAccuracy: true, timeout: 25000 },
-    );
-    return () => {
-      active = false;
-      navigator.geolocation.clearWatch(id);
-    };
-  }, [running]);
+  const {
+    running,
+    toggle,
+    gps,
+    motion,
+    message,
+    row,
+    sun,
+    accuracy,
+    timestamp,
+  } = useTravel();
   const best =
     row?.side === "left" ? "right" : row?.side === "right" ? "left" : "either";
+  const direction = row
+    ? ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][
+        Math.round(row.bearing / 45) % 8
+      ]
+    : "";
   return (
-    <section className="card my-10">
-      <h2>Live travel</h2>
-      <p>
-        While moving, pairs of GPS readings go to SunSeat to calculate
-        direction. Live readings are not saved in journey history.
-      </p>
-      <button
-        className="primary my-5"
-        onClick={() => {
-          start(!running);
-          R(null);
-          M("");
-        }}
-      >
+    <section className="card my-8 travel">
+      <div className="flex items-center justify-between flex-wrap gap-2">
+        <h2 style={{ margin: 0 }}>Live travel</h2>
+        <span className="gps-pill" data-good={gps === "Connected"}>
+          <Radio size={16} />
+          GPS · {gps}
+        </span>
+      </div>
+      {!running && (
+        <p className="mt-4">
+          See which side gets less sun as you travel. SunSeat sends location
+          readings to its API for solar and direction calculations while
+          tracking. Live locations stay out of journey history.
+        </p>
+      )}
+      <button className="primary my-5" onClick={toggle}>
         {running ? "Stop tracking" : "Start tracking"}
       </button>
-      <p role="status">{msg}</p>
-      {row && (
+      <div role="status" className="travel-note">
+        {message ||
+          (row && (
+            <>
+              <strong>Choose {best} side</strong>
+              {row.side === "night"
+                ? "The sun is below the horizon."
+                : "Sun from the " + row.side + "."}
+            </>
+          ))}
+      </div>
+      {running && (
         <>
-          <Bus best={best} row={row} />
-          <h2>Choose {best} side</h2>Sun · {row.side} · Bearing{" "}
-          {Math.round(row.bearing)}° · Elevation {Math.round(row.elevation)}°
+          <div className="travel-grid">
+            <div className="travel-dial">
+              <Compass bearing={row?.bearing} />
+              <div>
+                Travel bearing
+                <strong>
+                  {degrees(row?.bearing)} {direction}
+                </strong>
+              </div>
+            </div>
+            <dl>
+              <Metric icon={<Crosshair />} label="GPS accuracy">
+                {Number.isFinite(accuracy)
+                  ? "±" + Math.ceil(accuracy) + " m"
+                  : "—"}
+              </Metric>
+              <Metric icon={<Activity />} label="Movement">
+                {motion}
+              </Metric>
+              <Metric icon={<Sun />} label="Solar azimuth">
+                {degrees(sun?.azimuth)}
+              </Metric>
+              <Metric icon={<Sun />} label="Elevation">
+                {sun ? sun.elevation.toFixed(1) + "°" : "—"}
+              </Metric>
+            </dl>
+          </div>
+          <small className="flex items-center gap-2">
+            <Clock size={15} />
+            Last updated{" "}
+            {timestamp ? new Date(timestamp).toLocaleTimeString() : "—"}
+          </small>
+          {row && <Bus row={row} best={best} />}
+          <small>
+            The arrow follows your route with north at the top. Turning your
+            phone won’t change it. The bus diagram faces forward.
+          </small>
         </>
       )}
     </section>

@@ -1,6 +1,6 @@
-export async function api(path, body) {
+export async function api(path, body, signal) {
   const r = await fetch((import.meta.env.VITE_API_URL || "/api") + "/" + path, {
-    signal: AbortSignal.timeout(55000),
+    signal: signal ?? AbortSignal.timeout(55000),
     ...(body
       ? {
           method: "POST",

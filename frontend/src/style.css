@@ -381,3 +381,128 @@ details {
     padding: 14px;
   }
 }
+
+.travel .primary {
+  width: 100%;
+  max-width: 350px;
+}
+.gps-pill,
+.travel dt,
+.travel-dial {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.gps-pill {
+  font-size: 13px;
+  font-weight: 650;
+  border-radius: 20px;
+  padding: 7px 12px;
+  color: var(--muted);
+  background: var(--bg);
+}
+.gps-pill[data-good="true"],
+.travel-note {
+  color: var(--green);
+  background: var(--soft);
+}
+.travel-note:not(:empty) {
+  padding: 16px 18px;
+  border-radius: 15px;
+}
+.travel strong {
+  display: block;
+  letter-spacing: -0.03em;
+  font-size: 22px;
+  font-weight: 750;
+}
+.travel-grid,
+.travel dl {
+  display: grid;
+  gap: 12px;
+}
+.travel-grid {
+  margin-top: 18px;
+  grid-template-columns: 1fr 2fr;
+}
+.travel dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.travel dl > div,
+.travel-dial {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 15px;
+}
+.travel dt,
+.travel-dial {
+  color: var(--muted);
+  font-size: 14px;
+}
+.travel dt svg {
+  width: 16px;
+  height: 16px;
+  color: var(--green);
+}
+.travel dd,
+.travel-dial strong {
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-top: 4px;
+}
+.travel-dial {
+  justify-content: center;
+  flex-direction: column;
+  text-align: center;
+  gap: 15px;
+}
+.travel-compass {
+  display: grid;
+  place-items: center;
+  position: relative;
+  width: 96px;
+  height: 96px;
+  border: 2px solid var(--line);
+  border-radius: 50%;
+  background: var(--bg);
+  color: var(--green);
+  font-weight: 700;
+  font-size: 12px;
+}
+.travel-compass span {
+  position: absolute;
+}
+.travel-compass span:first-child {
+  top: 3px;
+  color: var(--ink);
+}
+.travel-compass span:nth-child(2) {
+  right: 6px;
+}
+.travel-compass span:nth-child(3) {
+  bottom: 3px;
+}
+.travel-compass span:nth-child(4) {
+  left: 6px;
+}
+@media (max-width: 700px) {
+  .travel-grid {
+    grid-template-columns: 1fr;
+  }
+  .travel-dial {
+    flex-direction: row;
+    gap: 22px;
+    text-align: left;
+  }
+  .travel dl > div {
+    padding: 12px 8px;
+  }
+  .travel dt {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .travel dd {
+    font-size: 17px;
+  }
+}
