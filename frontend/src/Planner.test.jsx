@@ -148,3 +148,26 @@ test("prefixes reuse old journeys, prefer Sri Lanka and exclude interior matches
   ]);
   expect(api).not.toHaveBeenCalled();
 });
+
+test("typing waits for a pause, ignores stale suggestions and supports keyboard selection", async () => {
+  vi.useFakeTimers();
+  mount();
+  let finish;
+  api.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+  const input = field("To");
+  const type = value => fireEvent.change(input, { target: { value } });
+  type("Kal");
+  await act(() => vi.advanceTimersByTimeAsync(449));
+  expect(api).not.toHaveBeenCalled();
+  await act(() => vi.advanceTimersByTimeAsync(1));
+  expect(api.mock.calls[0][0]).toBe("suggest?q=kal");
+  type("fort sta");
+  api.mockResolvedValueOnce([{name:"Fort Station", point:[79.85, 6.93], timezone:"Asia/Colombo"}]);
+  await act(() => vi.advanceTimersByTimeAsync(450));
+  await act(async () => finish([{name:"Old reply"}]));
+  expect(screen.queryByText("Old reply")).toBeNull();
+  fireEvent.keyDown(input, { key: "ArrowDown" });
+  fireEvent.keyDown(input, { key: "Enter" });
+  expect(input.value).toBe("Fort Station");
+  expect(api).toHaveBeenCalledTimes(2);
+});

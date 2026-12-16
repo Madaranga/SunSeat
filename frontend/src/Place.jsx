@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { Search, MapPin, Circle, LocateFixed } from "lucide-react";
+import { Search, MapPin, Circle, LocateFixed, History, X } from "lucide-react";
 import { api } from "./api";
 export const cities = [
   ["Colombo", 79.8612, 6.9271],
@@ -22,6 +22,8 @@ export default function Place({ value, set, from, recent, remember }) {
   const [open, show] = useState(false),
     [matches, list] = useState(null),
     [note, say] = useState("");
+  const [active, highlight] = useState(-1);
+  const pending = useRef(null);
   const root = useRef(null),
     searching = useRef(false),
     request = useRef(0);
@@ -31,7 +33,8 @@ export default function Place({ value, set, from, recent, remember }) {
     function outside(e) {
       if (!root.current?.contains(e.target)) {
         show(false);
-        if (searching.current) {
+        highlight(-1);
+        if (searching.current || pending.current) {
           request.current++;
           say("");
           searching.current = false;
@@ -41,12 +44,14 @@ export default function Place({ value, set, from, recent, remember }) {
     document.addEventListener("pointerdown", outside);
     document.addEventListener("focusin", outside);
     return () => {
+      pending.current?.abort();
       request.current++;
       document.removeEventListener("pointerdown", outside);
       document.removeEventListener("focusin", outside);
     };
   }, []);
   useEffect(() => {
+    highlight(-1);
     if (!value.editing) show(false);
     list(null);
     say("");
@@ -58,11 +63,46 @@ export default function Place({ value, set, from, recent, remember }) {
   }, []);
   const label = from ? "From" : "To";
   const prefix = value.name.trim().toLowerCase();
-  const choices = matches ?? recent
+  const local = recent
     .filter((p) => p.name.trim().toLowerCase().startsWith(prefix))
     .sort(sriLankaFirst)
     .slice(0, 5);
+  const choices = matches ?? local;
+
+  useEffect(() => {
+    if (!open || !value.editing || prefix.length < 3) return;
+    const id = ++request.current;
+    const controller = new AbortController();
+    pending.current = controller;
+    const timer = setTimeout(async () => {
+      if (id !== request.current) return;
+      say("Finding places…");
+      try {
+        const data = await api("suggest?q=" + encodeURIComponent(prefix), undefined,
+          AbortSignal.any([controller.signal, AbortSignal.timeout(8000)]));
+        if (id !== request.current || controller.signal.aborted) return;
+        const combined = [...local];
+        for (const p of data) {
+          if (!combined.some((x) => x.name.toLowerCase() === p.name.toLowerCase()))
+            combined.push(p);
+        }
+        list(combined.sort(sriLankaFirst).slice(0, 8));
+        highlight(-1);
+        say(combined.length ? "" : "No matches. Try Search worldwide.");
+      } catch {
+        if (id === request.current && !controller.signal.aborted)
+          say("Suggestions unavailable. Try Search worldwide.");
+      }
+    }, 450);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
+  }, [value, open, prefix]);
+
   async function search() {
+    pending.current?.abort();
+    highlight(-1);
     if (value.name.trim().length < 2) return say("Enter at least two letters");
     const id = ++request.current;
     searching.current = true;
@@ -80,9 +120,10 @@ export default function Place({ value, set, from, recent, remember }) {
     }
   }
   function choose(p) {
+    highlight(-1);
     request.current++;
     set(p);
-    if (!p.gps) remember(p);
+    if (!p.gps) remember?.(p);
     show(false);
     say("");
     list(null);
@@ -125,6 +166,12 @@ export default function Place({ value, set, from, recent, remember }) {
             from && note === "Locating…" ? "Locating…" : "City or address"
           }
           autoComplete="off"
+          maxLength={120}
+          role="combobox"
+          aria-autocomplete="list"
+          aria-expanded={open}
+          aria-controls={open ? label + "-matches" : undefined}
+          aria-activedescendant={open && active >= 0 ? label + active : undefined}
           value={value.name}
           onFocus={(e) => {
             e.target.select();
@@ -138,9 +185,19 @@ export default function Place({ value, set, from, recent, remember }) {
             show(true);
           }}
           onKeyDown={(e) => {
+            if (e.nativeEvent.isComposing) return;
+            if (["ArrowDown", "ArrowUp"].includes(e.key) && choices.length) {
+              e.preventDefault();
+              show(true);
+              const next = e.key === "ArrowDown" ? (active + 1) % choices.length
+                : active <= 0 ? choices.length - 1 : active - 1;
+              highlight(next);
+              document.getElementById(label + next)?.scrollIntoView?.({ block: "nearest" });
+            }
             if (e.key === "Enter") {
               e.preventDefault();
-              search();
+              if (open && choices[active]) choose(choices[active]);
+              else search();
             }
             if (e.key === "Escape") {
               request.current++;
@@ -149,6 +206,13 @@ export default function Place({ value, set, from, recent, remember }) {
             }
           }}
         />
+        {value.name && <button type="button" aria-label={"Clear " + label}
+          onClick={() => {
+            request.current++;
+            set({ name: "", editing: true });
+            root.current.querySelector("input").focus();
+            show(true);
+          }}><X size={16} /></button>}
         <button type="button" aria-label={"Search " + label} onClick={search}>
           <Search size={18} />
         </button>
@@ -160,11 +224,17 @@ export default function Place({ value, set, from, recent, remember }) {
       </div>
       {open && (
         <div className="choices">
-          {choices.map((p, i) => (
-            <button type="button" key={i + p.name} onClick={() => choose(p)}>
-              {p.name}
-            </button>
-          ))}
+          <div id={label + "-matches"} role="listbox" aria-label={label + " suggestions"}>
+            {choices.map((p, i) => (
+              <button type="button" role="option" id={label + i}
+                aria-selected={active === i} key={p.name + p.point} onClick={() => choose(p)}>
+                {recent.includes(p) && !cities.includes(p)
+                  ? <History size={17} aria-hidden="true" />
+                  : <MapPin size={17} aria-hidden="true" />}
+                <span>{p.name}</span>
+              </button>
+            ))}
+          </div>
           <button type="button" onClick={search}>
             Search worldwide
           </button>

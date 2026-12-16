@@ -506,3 +506,24 @@ details {
     font-size: 17px;
   }
 }
+
+.choices {
+  max-height: min(340px, 43vh);
+  border: 1px solid var(--line);
+  overscroll-behavior: contain;
+}
+.choices button[role="option"] {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--ink);
+  font-weight: 500;
+  line-height: 1.4;
+  min-height: 48px;
+  border-bottom: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+.choices svg { flex: none; color: var(--green); }
+.choices button[aria-selected="true"] { background: var(--soft); }
+.choices button:hover { transform: none; }
+

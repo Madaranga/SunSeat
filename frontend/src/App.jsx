@@ -72,7 +72,7 @@ export default function App() {
               <Route /> Choose a journey
             </h3>
             <p>
-              Pick a suggestion or search worldwide. Enter the date and time at
+              Type a city, street or landmark and tap a suggestion, or search worldwide. Enter the date and time at
               your starting point. SunSeat estimates a driving route, which can
               differ from your bus line.
             </p>
@@ -96,8 +96,8 @@ export default function App() {
             <h3>Location privacy</h3>
             <p>
               The planner asks for your current location once when it opens. You
-              can decline and type a starting point. Search terms go to
-              Nominatim, endpoints to the routing provider, map areas to
+              can decline and type a starting point. After a pause, three or more characters go to Photon for suggestions.
+              Worldwide searches go to Nominatim, endpoints to the routing provider, map areas to
               OpenStreetMap and optional cloud requests to Open-Meteo. Selected
               places and recent named trips stay in this browser until you
               clear history. Live GPS stops
