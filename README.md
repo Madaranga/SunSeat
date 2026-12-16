@@ -10,7 +10,7 @@ Choose the side of a bus that is likely to spend less time in direct sun. Plan S
 
 ## Try it
 
-Allow location access to fill **From** automatically, or type a starting point. The planner requests one fix and never saves GPS trips to history. Choose **To**. Type a prefix in either field to see up to five matches. Sri Lankan locations come first, with recent selections ahead of built-in cities. This browser remembers up to 30 selected named places even before submission, plus four recent named journeys. Clear history removes both lists. Typing stays local. Explicit worldwide searches favour Sri Lanka without excluding other countries. For other places, type a name, press Enter or select the magnifier, then choose a result. Enter local time at the origin and select **Find my seat**. Facing forward, green is the recommended side and orange is the more exposed side. The summary sun marks the side with more total direct sunlight. Green seats may still get sun on individual stretches. Gray seats with no sun marker mean either side. Live travel shows the current relative solar angle.
+Allow location access to fill **From** automatically, or type a starting point. The planner requests one fix and never saves GPS trips to history. Choose **To**. Type a prefix in either field to see up to five matches. Sri Lankan locations come first, with recent selections ahead of built-in cities. This browser remembers up to 30 selected named places even before submission, plus four recent named journeys. Clear history removes both lists. After three characters and a 450 ms pause, the API sends the typed prefix to [Photon](https://github.com/komoot/photon) with a fixed Sri Lanka bias for up to eight combined suggestions. No GPS position is sent to Photon. Select a match by tapping it or with the arrow keys and Enter. Explicit worldwide searches favour Sri Lanka without excluding other countries. For other places, type a name, press Enter or select the magnifier, then choose a result. Enter local time at the origin and select **Find my seat**. Facing forward, green is the recommended side and orange is the more exposed side. The summary sun marks the side with more total direct sunlight. Green seats may still get sun on individual stretches. Gray seats with no sun marker mean either side. Live travel shows the current relative solar angle.
 
 Select a map section to inspect a representative sample. Compare one hour earlier or later, or request current cloud cover at the start. The forecast does not alter the recommendation. Live travel needs location permission and sufficient movement. Stop tracking or leave the section to end the watch. GPS can be unreliable indoors.
 
@@ -41,6 +41,7 @@ No secrets are required for a local trial. Copy backend/.env.example to backend/
 | ORS_API_KEY | Server-only OpenRouteService credential. When absent, use OSRM for light local trials. An ORS error is reported without sending coordinates to another provider. |
 | OSRM_URL | OSRM base address, no trailing slash. Use a dedicated provider before scaling. |
 | CORS_ORIGINS | Comma-separated exact frontend origins without spaces or trailing slashes |
+| PHOTON_URL | Autocomplete server base URL. The public Photon demo is for limited usage. Configure dedicated hosting for larger volumes. |
 | NOMINATIM_URL | Geocoding base address without a trailing slash |
 | USER_AGENT | Unique app identification with operator contact for public requests |
 | VITE_API_URL | Frontend build-time public backend origin with no trailing slash. Leave unset for local proxy or combined app. Never put secrets in Vite variables. |
@@ -62,6 +63,8 @@ Coordinates use [longitude, latitude]. The standalone API exposes these paths. P
 | Method and path | Request | Result |
 |---|---|---|
 | GET /health | None | Service status |
+| GET /suggest | q, 3–120 characters | Sri Lanka first, then international matches |
+| POST /ride | start and end coordinate arrays | Journey analysis using server UTC boarding time |
 | GET /search | q, 2–120 characters | Place names and coordinates |
 | POST /route | start, end | Points, step indices and durations in seconds, distance in meters |
 | POST /analysis | Route plus departure and optional tolerance | Recommendation, percentages, scores, segments, departure and arrival |
@@ -110,6 +113,14 @@ No redistribution license has been selected for the application. All rights rese
 
 Open **Live travel** and allow precise location while using the site. The GPS badge distinguishes a connected device, a weak or lost signal and blocked permission. Last updated shows the sampled GPS time in your device's local time. Solar azimuth runs clockwise from north and negative elevation means the sun is below the horizon. Stationary solar readings may be reused for up to 30 seconds.
 
-The compass follows travel direction with north at the top. The bus faces forward. The arrow and seat advice require two usable positions at least four seconds apart, with displacement of at least 12 metres or twice the reported uncertainty, whichever is larger. Accuracy worse than 50 metres hides advice. A stationary estimate is based on small displacements and can be affected by GPS drift. Stop tracking or leave Live travel to end the watch.
+**Start tracking** displays your current position and an accuracy circle. On supported phones **Enable compass** can show an approximate facing angle while stationary. Hold the phone flat. GPS course takes precedence. The compass does not set seat advice. A gold ray points toward the sun in daylight. The map stays north-up.
+
+Tap **Get into a bus?**, pick a destination, then **Start bus trip**. SunSeat sends the boarding point and destination to the routing service through its API. It switches to a bus marker and shows the planned heading near boarding until GPS provides a course. **Follow me** tracks movement. **Full route** fits the journey. Tap the colored sections or drag the timeline to inspect sunlight direction and vehicle heading. The time slider leaves the live location unchanged.
+
+Whole-trip advice is calculated once from boarding time. Current advice updates with movement and can differ. If GPS is lost, the marker disappears but the trip forecast remains. This is an estimated driving route without automatic rerouting or transit schedules. Use **Change destination** to recalculate from your current point or **End bus trip** to return to the regular map. Live destinations are not added to history.
+
+For the browser integration test, build the frontend, set PYTHON to the backend virtual environment interpreter and run `node ride.mjs` inside frontend with Playwright Chromium installed. BROWSER_CHANNEL can select a locally installed chrome. The test uses simulated GPS, FastAPI TestClient and real provider requests. DAYLIGHT_CHECK=1 adds a Denver solar check during local daylight there.
+
+The bus diagram faces forward. Current seat advice requires two usable positions at least four seconds apart, with displacement of at least 12 metres or twice the reported uncertainty, whichever is larger. Accuracy worse than 50 metres hides advice. A stationary estimate is based on small displacements and can be affected by GPS drift. Stop tracking or leave Live travel to end the watch.
 
 [Stationary view](docs/stationary.png) · [Moving view](docs/moving.png). Both screenshots use emulated GPS with the deployed solar API. To repeat the check, set SUNSEAT_URL as described above and run `node travel.mjs` inside frontend.
