@@ -33,3 +33,36 @@ def analysis(trip: Trip):
 def compare(trip: Trip):
     path = road(trip)
     return [analyze(trip,path,i,False) for i in (-60,0,60)]
+
+
+from datetime import datetime, UTC
+from pydantic import BaseModel, AwareDatetime, Field
+from .models import Point
+from .geo import motion
+from .solar import solar
+
+
+class Observation(BaseModel):
+    point: Point
+    at: AwareDatetime
+    bearing: float = Field(0, ge=0, lt=360)
+
+
+@app.post('/solar')
+def position(obs: Observation):
+    return solar(obs.point,obs.at,obs.bearing)
+
+
+class Movement(BaseModel):
+    previous: Point
+    point: Point
+    accuracy: float = Field(ge=0)
+    elapsed: float = Field(gt=0)
+
+
+@app.post('/live')
+def live(move: Movement):
+    heading, distance = motion(move.previous,move.point)
+    if move.accuracy>50 or distance<max(12,move.accuracy*2) or distance/move.elapsed>65 or move.elapsed>120:
+        raise HTTPException(422,'Waiting for reliable GPS movement')
+    return solar(move.point,datetime.now(UTC),heading)
