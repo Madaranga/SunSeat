@@ -105,3 +105,11 @@ Add scheduled bus shapes and stop times, Sinhala and Tamil translations, shared 
 ## License and credits
 
 No redistribution license has been selected for the application. All rights reserved pending the owner's choice. Dependencies retain their own licenses. Maps and geocoding use [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Routing uses [OpenRouteService](https://openrouteservice.org/) or [OSRM](https://project-osrm.org/). Weather is supplied by [Open-Meteo](https://open-meteo.com/).
+
+## Live travel
+
+Open **Live travel** and allow precise location while using the site. The GPS badge distinguishes a connected device, a weak or lost signal and blocked permission. Last updated shows the sampled GPS time in your device's local time. Solar azimuth runs clockwise from north and negative elevation means the sun is below the horizon. Stationary solar readings may be reused for up to 30 seconds.
+
+The compass follows travel direction with north at the top. The bus faces forward. The arrow and seat advice require two usable positions at least four seconds apart, with displacement of at least 12 metres or twice the reported uncertainty, whichever is larger. Accuracy worse than 50 metres hides advice. A stationary estimate is based on small displacements and can be affected by GPS drift. Stop tracking or leave Live travel to end the watch.
+
+[Stationary view](docs/stationary.png) · [Moving view](docs/moving.png). Both screenshots use emulated GPS with the deployed solar API. To repeat the check, set SUNSEAT_URL as described above and run `node travel.mjs` inside frontend.

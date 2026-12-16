@@ -34,3 +34,7 @@ OSRM driving geometry for December 17, 2026 at 08:00 Asia/Colombo. All five API 
 ## Limits of verification
 
 Automated morning, noon, evening and night cases use labeled synthetic geometry. ORS response parsing used a fixture. GPS denial and motion tests used simulated inputs. No outdoor ride, physical handset or live ORS credential was tested. The browser adapter uses the reserved sunseat.test origin. It cannot validate public DNS, TLS, CORS or deployment connectivity.
+
+## Live travel update
+
+A 390 px touch-enabled Chromium run used emulated geolocation with the public Vercel API. The stationary state showed solar metrics with no travel bearing. During the daytime test, northbound travel gave a 0° bearing and a left seat suggestion. Reversing to 180° switched the suggestion to the right. Reducing accuracy to 100 m removed the suggestion. Stopping returned the GPS status to Off. These are controlled inputs, not a field test. Depending on the current sun position, another run may recommend either side.
