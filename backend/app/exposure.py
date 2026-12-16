@@ -12,3 +12,8 @@ def summarize(samples):
     return dict(seconds=total, duration=duration,
                 percent={k:100*v/total for k,v in duration.items()},
                 score={k:100*v/total for k,v in scores.items()})
+
+
+def recommend(duration):
+    diff = duration['left'] - duration['right']
+    return 'either' if abs(diff)<0.001 else 'right' if diff>0 else 'left'
