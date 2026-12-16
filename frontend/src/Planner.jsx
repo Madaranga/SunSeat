@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   ArrowRight,
   ArrowLeftRight,
@@ -7,15 +7,46 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import Place, { cities } from "./Place";
+function localNow(timeZone) {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  }).formatToParts(new Date());
+  const { year, month, day, hour, minute } = Object.fromEntries(
+    parts.map(({ type, value }) => [type, value]),
+  );
+  return { date: [year, month, day].join("-"), time: hour + ":" + minute };
+}
 export default function Planner({ onResult }) {
-  const [a, A] = useState(cities[0]),
+  const [a, A] = useState({ name: "", initial: true }),
     [b, B] = useState(cities[1]);
-  const [date, D] = useState(
-      new Intl.DateTimeFormat("sv-SE", { timeZone: "Asia/Colombo" }).format(
-        new Date(),
-      ),
-    ),
-    [time, T] = useState("08:00");
+  const [chosenDate, D] = useState(null),
+    [chosenTime, T] = useState(null);
+  const [clock, refresh] = useState(0);
+  useEffect(() => {
+    if (chosenTime !== null || chosenDate !== null) return;
+    const timer = setTimeout(
+      () => refresh(clock + 1),
+      60000 - (Date.now() % 60000),
+    );
+    return () => clearTimeout(timer);
+  }, [clock, chosenTime, chosenDate]);
+  const now = localNow(a.timezone);
+  const date = chosenDate ?? now.date,
+    time = chosenTime ?? now.time;
+  function setDate(v) {
+    D(v);
+    T(time);
+  }
+  function setTime(v) {
+    T(v);
+    D(date);
+  }
   const [recent, save] = useState(() => {
     try {
       return JSON.parse(localStorage.trips || "[]");
@@ -100,7 +131,7 @@ export default function Planner({ onResult }) {
                 type="date"
                 required
                 value={date}
-                onChange={(e) => D(e.target.value)}
+                onChange={(e) => setDate(e.target.value)}
               />
             </label>
             <label>
@@ -110,7 +141,7 @@ export default function Planner({ onResult }) {
                 type="time"
                 required
                 value={time}
-                onChange={(e) => T(e.target.value)}
+                onChange={(e) => setTime(e.target.value)}
               />
             </label>
             <button className="primary">
@@ -127,7 +158,10 @@ export default function Planner({ onResult }) {
             </button>
           </div>
         </fieldset>
-        <small>Use local time at your starting point.</small>
+        <small>
+          Local time at your starting point
+          {a.timezone ? " · " + a.timezone : " (device time)"}.
+        </small>
         {error && <p role="alert">{error}</p>}
       </form>
       {!!recent.length && (

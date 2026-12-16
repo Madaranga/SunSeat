@@ -4,6 +4,7 @@ from functools import lru_cache
 from threading import Lock
 
 from .providers import fetch
+from .models import zone
 
 lock = Lock()
 next_request = 0.0
@@ -19,7 +20,8 @@ def lookup(q):
         data = fetch(base + "/search", params=dict(q=q, format="jsonv2", limit=6))
     finally:
         next_request = time.monotonic() + 1.05
-    return [
-        dict(name=p["display_name"], point=[float(p["lon"]), float(p["lat"])])
-        for p in data
-    ]
+    results = []
+    for place in data:
+        point = [float(place["lon"]), float(place["lat"])]
+        results.append(dict(name=place["display_name"], point=point, timezone=str(zone(point))))
+    return results

@@ -95,10 +95,12 @@ export default function App() {
             </p>
             <h3>Location privacy</h3>
             <p>
-              Search terms go to Nominatim, endpoints to the routing provider,
-              map areas to OpenStreetMap and optional cloud requests to
-              Open-Meteo. Recent named trips stay in this browser until cleared.
-              Live GPS stops when you leave Live travel.
+              The planner asks for your current location once when it opens. You
+              can decline and type a starting point. Search terms go to
+              Nominatim, endpoints to the routing provider, map areas to
+              OpenStreetMap and optional cloud requests to Open-Meteo. Recent
+              named trips stay in this browser until cleared. Live GPS stops
+              when you leave Live travel.
             </p>
           </section>
         )}

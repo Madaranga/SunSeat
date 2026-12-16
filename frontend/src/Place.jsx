@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { Search, MapPin, Circle, LocateFixed } from "lucide-react";
 import { api } from "./api";
 export const cities = [
@@ -12,13 +12,45 @@ export const cities = [
   ["Nuwara Eliya", 80.77, 6.95],
   ["Anuradhapura", 80.403, 8.31],
   ["Trincomalee", 81.215, 8.588],
-].map(([name, x, y]) => ({ name, point: [x, y] }));
+].map(([name, x, y]) => ({ name, point: [x, y], timezone: "Asia/Colombo" }));
 export default function Place({ value, set, from, recent }) {
   const [open, show] = useState(false),
     [matches, list] = useState(null),
     [note, say] = useState("");
+  const root = useRef(null),
+    searching = useRef(false),
+    request = useRef(0);
   const current = useRef(value);
   current.current = value;
+  useEffect(() => {
+    function outside(e) {
+      if (!root.current?.contains(e.target)) {
+        show(false);
+        if (searching.current) {
+          request.current++;
+          say("");
+          searching.current = false;
+        }
+      }
+    }
+    document.addEventListener("pointerdown", outside);
+    document.addEventListener("focusin", outside);
+    return () => {
+      request.current++;
+      document.removeEventListener("pointerdown", outside);
+      document.removeEventListener("focusin", outside);
+    };
+  }, []);
+  useEffect(() => {
+    if (!value.editing) show(false);
+    list(null);
+    say("");
+    request.current++;
+    searching.current = false;
+  }, [value]);
+  useEffect(() => {
+    if (from && value.initial) gps();
+  }, []);
   const label = from ? "From" : "To";
   const choices =
     matches ||
@@ -33,44 +65,53 @@ export default function Place({ value, set, from, recent }) {
     ].slice(0, 5);
   async function search() {
     if (value.name.trim().length < 2) return say("Enter at least two letters");
+    const id = ++request.current;
+    searching.current = true;
     say("Searching…");
     try {
       const data = await api("search?q=" + encodeURIComponent(value.name));
-      if (current.current !== value) return;
+      if (current.current !== value || id !== request.current) return;
       list(data);
       show(true);
       say(data.length ? "" : "No places found");
     } catch (e) {
-      if (current.current === value) say(e.message);
+      if (current.current === value && id === request.current) say(e.message);
+    } finally {
+      if (id === request.current && root.current) searching.current = false;
     }
   }
   function choose(p) {
+    request.current++;
     set(p);
     show(false);
     say("");
     list(null);
   }
   function gps() {
-    if (!navigator.geolocation) return say("Location unavailable");
+    const id = ++request.current;
+    searching.current = false;
+    show(false);
+    if (!navigator.geolocation?.getCurrentPosition)
+      return say("Location unavailable. Search for a starting point.");
     say("Locating…");
     navigator.geolocation.getCurrentPosition(
       ({ coords: c }) =>
+        id === request.current &&
+        current.current === value &&
         choose({
           name: "Current location",
           point: [c.longitude, c.latitude],
           gps: true,
         }),
-      () => say("Location unavailable. Allow GPS or search instead."),
+      () =>
+        id === request.current &&
+        current.current === value &&
+        say("Location unavailable. Allow GPS or search instead."),
       { timeout: 12000 },
     );
   }
   return (
-    <div
-      className="place relative"
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget)) show(false);
-      }}
-    >
+    <div className="place relative" ref={root}>
       <label htmlFor={label}>{label}</label>
       <div className="field">
         {from ? (
@@ -80,16 +121,18 @@ export default function Place({ value, set, from, recent }) {
         )}
         <input
           id={label}
-          placeholder="City or address"
+          placeholder={
+            from && note === "Locating…" ? "Locating…" : "City or address"
+          }
           autoComplete="off"
           value={value.name}
           onFocus={(e) => {
             e.target.select();
             show(true);
-            list(null);
           }}
           onChange={(e) => {
-            set({ name: e.target.value });
+            request.current++;
+            set({ name: e.target.value, editing: true });
             list(null);
             say("");
             show(true);
@@ -99,7 +142,11 @@ export default function Place({ value, set, from, recent }) {
               e.preventDefault();
               search();
             }
-            if (e.key === "Escape") show(false);
+            if (e.key === "Escape") {
+              request.current++;
+              say("");
+              show(false);
+            }
           }}
         />
         <button type="button" aria-label={"Search " + label} onClick={search}>
@@ -113,8 +160,8 @@ export default function Place({ value, set, from, recent }) {
       </div>
       {open && (
         <div className="choices">
-          {choices.map((p) => (
-            <button type="button" key={p.name} onClick={() => choose(p)}>
+          {choices.map((p, i) => (
+            <button type="button" key={i + p.name} onClick={() => choose(p)}>
               {p.name}
             </button>
           ))}
