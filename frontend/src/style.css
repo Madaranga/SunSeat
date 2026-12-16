@@ -373,13 +373,21 @@ details {
 }
 @media (max-width: 480px) {
   .dates {
-    grid-template-columns: minmax(0, 1fr);
+    column-gap: 10px;
+  }
+  .dates input.field {
+    min-width: 0;
+    padding-inline: 6px;
+    font-size: clamp(14px, 4vw, 16px);
   }
   .dates .primary {
     margin-top: 0;
   }
 }
 @media (max-width: 360px) {
+  .dates input.field {
+    padding-inline: 3px;
+  }
   nav button {
     font-size: 12px;
     padding: 6px;
