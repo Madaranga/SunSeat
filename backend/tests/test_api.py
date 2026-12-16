@@ -104,3 +104,41 @@ def test_search_bias_keeps_worldwide_results(monkeypatch):
     monkeypatch.setattr(places, "next_request", 0)
     results = places.lookup.__wrapped__("london")
     assert results[0]["timezone"] == "Europe/London"
+
+
+def test_autocomplete(monkeypatch):
+    from app import places
+
+    def features(url, params):
+        assert url.endswith("/api/")
+        assert params["q"] == "kal"
+        return {"features": [
+            {"properties": {"name": name, "city": city}, "geometry": {"coordinates": pt}}
+            for name, city, pt in [
+                ("Kal", "London", [-0.12, 51.5]),
+                ("Kalutara", "Kalutara", [79.96, 6.58]),
+                ("Kalutara", "Kalutara", [79.96, 6.58]),
+            ]
+        ]}
+
+    monkeypatch.setattr(places, "fetch", features)
+    places.suggest.cache_clear()
+    assert client.get("/suggest?q=Ka").status_code == 422
+    result = client.get("/suggest?q=Kal").json()
+    assert [p["name"] for p in result] == ["Kalutara", "Kal, London"]
+    places.suggest.cache_clear()
+
+
+def test_boarding_time(monkeypatch):
+    from datetime import datetime, UTC
+
+    monkeypatch.setattr(main, "road", lambda pair: dict(
+        points=[pair.start, pair.end], steps=[(0, 1, 300)], distance=1000, provider="test"
+    ))
+    before = datetime.now(UTC)
+    data = client.post("/ride", json={"start": trip["start"], "end": trip["end"]}).json()
+    assert before <= datetime.fromisoformat(data["departure"]) <= datetime.now(UTC)
+    assert data["origin"] == "Asia/Colombo"
+    assert len(data["segments"]) == 3
+    assert data["best"] in ("left", "right", "either")
+    assert client.post("/ride", json={"start": trip["start"], "end": trip["start"]}).status_code == 422

@@ -32,3 +32,31 @@ def lookup(q):
         point = [float(place["lon"]), float(place["lat"])]
         results.append(dict(name=place["display_name"], point=point, timezone=str(zone(point))))
     return results
+
+
+@lru_cache(maxsize=256)
+def suggest(q):
+    base = os.getenv("PHOTON_URL", "https://photon.komoot.io").rstrip("/")
+    data = fetch(
+        base + "/api/",
+        params=dict(q=q, lat=7.87, lon=80.77, lang="en", limit=12),
+    )
+    results = []
+    seen = set()
+    for feature in data.get("features", []):
+        props = feature.get("properties", {})
+        point = feature.get("geometry", {}).get("coordinates", [])
+        if len(point) != 2 or not all(isinstance(x, (int, float)) for x in point):
+            continue
+        street = " ".join(filter(None, [props.get("housenumber"), props.get("street")]))
+        parts = [props.get("name"), street, props.get("city"), props.get("state"),
+                 props.get("country")]
+        if not any(parts[:3]):
+            continue
+        name = ", ".join(dict.fromkeys(filter(None, parts)))
+        if name in seen:
+            continue
+        seen.add(name)
+        results.append(dict(name=name, point=point, timezone=str(zone(point))))
+    results.sort(key=lambda p: p["timezone"] != "Asia/Colombo")
+    return results[:8]

@@ -8,8 +8,8 @@ from pydantic import AwareDatetime, BaseModel, Field
 
 from .analysis import analyze
 from .geo import motion
-from .models import Point, Route, Trip
-from .places import lock, lookup
+from .models import Boarding, Point, Route, Trip
+from .places import lock, lookup, suggest
 from .providers import fetch, road
 from .solar import solar
 
@@ -38,6 +38,13 @@ def route(pair: Route):
 @app.post("/analysis")
 def analysis(trip: Trip):
     return analyze(trip, road(trip))
+
+
+@app.post("/ride")
+def ride(pair: Route):
+    # Capture boarding time in UTC, including repeated local clock hours.
+    trip = Boarding(**pair.model_dump(), departure=datetime.now(UTC))
+    return analyze(trip, road(pair))
 
 
 @app.post("/compare")
@@ -75,6 +82,14 @@ def live(move: Movement):
     ):
         raise HTTPException(422, "Waiting for reliable GPS movement")
     return solar(move.point, datetime.now(UTC), heading)
+
+
+@app.get("/suggest")
+def suggestions(q: str = Query(min_length=3, max_length=120)):
+    text = q.strip().casefold()
+    if len(text) < 3:
+        raise HTTPException(422, "Enter at least three characters")
+    return suggest(text)
 
 
 @app.get("/search")

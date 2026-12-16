@@ -2,7 +2,7 @@ from datetime import UTC
 from typing import Annotated
 from zoneinfo import ZoneInfo
 
-from pydantic import BaseModel, Field, NaiveDatetime, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, NaiveDatetime, model_validator
 from tzfpy import get_tz
 
 from .geo import motion
@@ -25,6 +25,14 @@ class Route(BaseModel):
         if motion(self.start, self.end)[1] < 10:
             raise ValueError("Choose two different locations")
         return self
+
+
+class Boarding(Route):
+    departure: AwareDatetime
+    tolerance: float = 15
+
+    def instant(self):
+        return self.departure.astimezone(UTC)
 
 
 class Trip(Route):
