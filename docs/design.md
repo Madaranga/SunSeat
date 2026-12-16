@@ -47,7 +47,7 @@ Relative angle = (solar azimuth − heading + 360) mod 360. Elevation ≤ 0 take
 
 Each bucket's percent is 100 × bucket seconds / total seconds. The lower left or right total wins. Differences under one millisecond count as a tie. A separate score sums side seconds × |sin(relative angle)| × cos(elevation), normalized to 100 over the full trip. This approximates projection on a vertical window. It does not measure UV, heat or a probability of sunburn.
 
-Timezone lookup uses tzfpy and the IANA database. Nonexistent spring-forward departures fail validation. Repeated fall-back departures use the earlier occurrence. Comparisons shift the instant by one elapsed hour. Arrival uses the destination zone. The date picker initially uses Sri Lanka's date. Check the calendar when planning abroad.
+Timezone lookup uses tzfpy and the IANA database. Nonexistent spring-forward departures fail validation. Repeated fall-back departures use the earlier occurrence. Comparisons shift the instant by one elapsed hour. Arrival uses the destination zone. The departure defaults follow the device clock for GPS and the origin time zone for selected cities and search results. Editing the date or time freezes both fields.
 
 ## Request flow
 ```mermaid

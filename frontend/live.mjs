@@ -12,6 +12,9 @@ try {
     });
     page.on("pageerror", (err) => console.error(err.message));
     await page.goto(url, { timeout: 60000 });
+    await page.getByLabel("From", { exact: true }).fill("Colombo");
+    await page.getByRole("button", { name: "Colombo", exact: true }).click();
+    await page.getByLabel("Departure time").fill("08:00");
     await page.getByLabel("Departure date").fill("2026-12-17");
     if (width < 500) await page.getByLabel("Reverse journey").click();
     const response = page.waitForResponse(

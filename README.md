@@ -10,7 +10,7 @@ Choose the side of a bus that is likely to spend less time in direct sun. Plan S
 
 ## Try it
 
-Choose **From** and **To**, or use the location button. Suggestions come from common Sri Lankan cities and recent named journeys. For other places, type a name, press Enter or select the magnifier, then choose a result. Enter local time at the origin and select **Find my seat**. Facing forward, green is the recommended side and orange is the more exposed side. The sun icon shows the first segment only. Gray seats mean either side.
+Allow location access to fill **From** automatically, or type a starting point. The planner requests one fix and never saves GPS trips to history. Choose **To**. Suggestions come from common Sri Lankan cities and recent named journeys. For other places, type a name, press Enter or select the magnifier, then choose a result. Enter local time at the origin and select **Find my seat**. Facing forward, green is the recommended side and orange is the more exposed side. The summary sun marks the side with more total direct sunlight. Green seats may still get sun on individual stretches. Gray seats with no sun marker mean either side. Live travel shows the current relative solar angle.
 
 Select a map section to inspect a representative sample. Compare one hour earlier or later, or request current cloud cover at the start. The forecast does not alter the recommendation. Live travel needs location permission and sufficient movement. Stop tracking or leave the section to end the watch. GPS can be unreliable indoors.
 
