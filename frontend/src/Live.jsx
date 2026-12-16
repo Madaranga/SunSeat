@@ -1,6 +1,7 @@
 import { Crosshair, Sun, Clock, Radio, ArrowUp, Activity } from "lucide-react";
 import { useTravel } from "./useTravel";
 import Bus from "./Bus";
+import LiveMap from "./LiveMap";
 
 function degrees(angle) {
   return angle == null ? "—" : (Math.round(angle) % 360) + "°";
@@ -44,6 +45,7 @@ export default function Live() {
     message,
     row,
     sun,
+    point, course,
     accuracy,
     timestamp,
   } = useTravel();
@@ -67,7 +69,8 @@ export default function Live() {
         <p className="mt-4">
           See which side gets less sun as you travel. SunSeat sends location
           readings to its API for solar and direction calculations while
-          tracking. Live locations stay out of journey history.
+          tracking. Start tracking, then tap “Get into a bus?” to plan from your position.
+          Live locations and bus destinations stay out of journey history.
         </p>
       )}
       <button className="primary my-5" onClick={toggle}>
@@ -77,7 +80,7 @@ export default function Live() {
         {message ||
           (row && (
             <>
-              <strong>Choose {best} side</strong>
+              <span className="ride-kicker">Right now</span><strong>Choose {best} side</strong>
               {row.side === "night"
                 ? "The sun is below the horizon."
                 : "Sun from the " + row.side + "."}
@@ -86,6 +89,7 @@ export default function Live() {
       </div>
       {running && (
         <>
+          <LiveMap point={point} accuracy={accuracy} row={row} sun={sun} course={course} />
           <div className="travel-grid">
             <div className="travel-dial">
               <Compass bearing={row?.bearing} />
@@ -120,8 +124,8 @@ export default function Live() {
           </small>
           {row && <Bus row={row} best={best} />}
           <small>
-            The arrow follows your route with north at the top. Turning your
-            phone won’t change it. The bus diagram faces forward.
+            Seat advice follows GPS movement. The optional phone compass only
+            affects the map arrow while waiting for a travel bearing.
           </small>
         </>
       )}

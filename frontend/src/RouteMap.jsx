@@ -6,6 +6,7 @@ import {
   CircleMarker,
 } from "react-leaflet";
 import { useMemo } from "react";
+import TrackingLayer from "./TrackingLayer";
 const colors = {
   left: "#a143bc",
   right: "#e36b13",
@@ -14,11 +15,11 @@ const colors = {
   night: "#394153",
 };
 const flip = ([x, y]) => [y, x];
-export default function RouteMap({ data }) {
+export default function RouteMap({ data, tracking }) {
   const { lines, bounds } = useMemo(() => {
     const lines = [],
       bounds = [];
-    for (const row of data.segments) {
+    for (const row of data?.segments ?? []) {
       let line = lines.at(-1);
       if (!line || line.side !== row.side || line.points.length > 25) {
         line = { ...row, points: [flip(row.path[0])] };
@@ -30,10 +31,13 @@ export default function RouteMap({ data }) {
     return { lines, bounds };
   }, [data]);
   return (
-    <section className="card">
-      <h2>Sunlight along your route</h2>
+    <section className={tracking ? "map-panel" : "card"}>
+      {!tracking && <h2>Sunlight along your route</h2>}
       <MapContainer
-        bounds={bounds}
+        bounds={data ? bounds : undefined}
+        center={data ? undefined : flip(tracking.point)}
+        zoom={data ? undefined : 16}
+        preferCanvas={false}
         boundsOptions={{ padding: [24, 24] }}
         style={{ height: 365, borderRadius: 16 }}
         scrollWheelZoom={false}
@@ -46,18 +50,18 @@ export default function RouteMap({ data }) {
           <Polyline
             key={i}
             positions={l.points}
-            pathOptions={{ color: colors[l.side], weight: 6 }}
+            pathOptions={{ color: colors[l.side], weight: tracking ? 7 : 6 }}
           >
             <Popup>
               {l.side === "night" ? "Below horizon" : "Sun from " + l.side} ·{" "}
               {new Date(l.at).toLocaleTimeString([], { timeZone: data.origin })}{" "}
               ({data.origin})<br />
-              At section start · Azimuth {Math.round(l.azimuth)}° · Elevation{" "}
+              First sample · Azimuth {Math.round(l.azimuth)}° · Elevation{" "}
               {Math.round(l.elevation)}° · Bearing {Math.round(l.bearing)}°
             </Popup>
           </Polyline>
         ))}
-        {[bounds[0], bounds.at(-1)].map((p, i) => (
+        {data && [bounds[0], bounds.at(-1)].map((p, i) => (
           <CircleMarker
             key={i}
             center={p}
@@ -71,7 +75,9 @@ export default function RouteMap({ data }) {
             <Popup>{i ? "Destination" : "Start"}</Popup>
           </CircleMarker>
         ))}
+        {tracking?.point && <TrackingLayer tracking={tracking} bounds={bounds} />}
       </MapContainer>
+      {data && <>
       <div className="flex flex-wrap gap-4 mt-4 capitalize text-sm">
         {Object.entries(colors).map(([k, c]) => (
           <span key={k}>
@@ -83,6 +89,7 @@ export default function RouteMap({ data }) {
         Tap a colored section for its first sample. Night means the sun is below
         the horizon.
       </small>
+    </>}
     </section>
   );
 }

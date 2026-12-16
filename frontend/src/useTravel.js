@@ -137,6 +137,8 @@ export function useTravel() {
       };
       const next = {
         gps: "Connected",
+        point: motion === "Uncertain" ? undefined : point,
+        course: speed > 0.5 && Number.isFinite(coords.heading) ? coords.heading : null,
         motion,
         timestamp,
         accuracy,
@@ -145,7 +147,7 @@ export function useTravel() {
       };
       request?.abort();
       request = null;
-      set((old) => (moving && old.row ? { ...old, accuracy } : next));
+      set((old) => (moving && old.row ? { ...old, accuracy, point, timestamp } : next));
       if (!moving && sun && timestamp - lastSun < 30000) return;
       const controller = new AbortController();
       request = controller;

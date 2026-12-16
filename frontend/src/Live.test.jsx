@@ -149,3 +149,42 @@ test("a brief provider interruption between valid fixes retains a recent baselin
   await emit(80);
   has("Stationary");
 });
+
+test("board from a stationary fix, separate trip advice and clear the trip", async () => {
+  const { emit } = setup();
+  await emit(80);
+  expect(document.querySelector(".location-dot")).toBeTruthy();
+  expect(document.querySelector(".sun-ray").style.transform).toBe("rotate(92deg)");
+  fireEvent.click(screen.getByText("Get into a bus?"));
+  fireEvent.change(screen.getByLabelText("To"), {target:{value:"Kan"}});
+  fireEvent.click(screen.getByText("Kandy"));
+  api.mockResolvedValueOnce({
+    segments:[{ path:[[80,7],[80.01,7]], bearing:90, side:"right", at:"2026-01-01T08:00:00Z",
+      elevation:30, azimuth:92, seconds:60 }],
+    duration:{left:0,right:60},percent:{left:0,right:100,night:0},
+    arrival:"2026-01-01T08:01", origin:"Asia/Colombo", destination:"Asia/Colombo",
+    distance:1000,seconds:60,best:"left",provider:"Test",
+  });
+  await act(async () => fireEvent.click(screen.getByText("Start bus trip")));
+  expect(api).toHaveBeenCalledWith("ride",{start:[80,7],end:[80.6337,7.2906]}, expect.anything());
+  has("Sit on the left side");
+  expect(document.querySelector(".ride-icon")).toBeTruthy();
+  api.mockResolvedValueOnce({...sun,bearing:270,side:"left",angle:270});
+  await emit(79.999);
+  has("Choose right side");
+  has("Sit on the left side");
+  expect(document.querySelector(".heading-ray").style.transform).toBe("rotate(270deg)");
+  await emit(80,100);
+  expect(document.querySelector(".ride-icon")).toBeNull();
+  has("Sit on the left side");
+  fireEvent.click(screen.getByText("End bus trip"));
+  expect(screen.queryByText("Sit on the left side")).toBeNull();
+});
+test("at night the map hides the solar ray and stopping clears the map",async () => {
+  const { emit } = setup();
+  api.mockResolvedValueOnce({azimuth:10,elevation:-10});
+  await emit(80);
+  expect(document.querySelector(".sun-ray")).toBeNull();
+  fireEvent.click(screen.getByText("Stop tracking"));
+  expect(document.querySelector(".leaflet-container")).toBeNull();
+});
