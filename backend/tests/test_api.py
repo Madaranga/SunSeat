@@ -89,3 +89,18 @@ def test_cross_zone():
 def test_malformed_provider(monkeypatch):
     monkeypatch.setattr(providers, "fetch", lambda *args: {})
     assert client.post("/route", json=trip).status_code == 502
+
+
+def test_search_bias_keeps_worldwide_results(monkeypatch):
+    from app import places
+
+    def search(url, params):
+        assert params["viewbox"] == "79.5,9.9,82.0,5.8"
+        assert params["bounded"] == 0
+        assert "countrycodes" not in params
+        return [dict(display_name="London", lon="-0.1276", lat="51.5072")]
+
+    monkeypatch.setattr(places, "fetch", search)
+    monkeypatch.setattr(places, "next_request", 0)
+    results = places.lookup.__wrapped__("london")
+    assert results[0]["timezone"] == "Europe/London"

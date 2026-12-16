@@ -17,7 +17,14 @@ def lookup(q):
         time.sleep(next_request - time.monotonic())
     base = os.getenv("NOMINATIM_URL", "https://nominatim.openstreetmap.org")
     try:
-        data = fetch(base + "/search", params=dict(q=q, format="jsonv2", limit=6))
+        # Bias towards Sri Lanka without excluding worldwide results.
+        data = fetch(
+            base + "/search",
+            params=dict(
+                q=q, format="jsonv2", limit=6,
+                viewbox="79.5,9.9,82.0,5.8", bounded=0,
+            ),
+        )
     finally:
         next_request = time.monotonic() + 1.05
     results = []
