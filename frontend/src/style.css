@@ -346,15 +346,14 @@ details {
     gap: 16px;
   }
   .swap {
-    position: absolute;
-    right: 26px;
-    top: 69px;
-    z-index: 2;
+    position: static;
+    justify-self: end;
+    margin: -10px 8px -10px 0;
     transform: rotate(90deg);
   }
   .dates {
-    grid-template-columns: 1.2fr 1fr;
-    gap: 10px;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+    gap: 16px;
   }
   .primary {
     grid-column: 1/-1;
@@ -365,14 +364,22 @@ details {
     gap: 5px;
     font-size: 16px;
   }
-  input.field {
-    font-size: 14px;
+  .dates input.field {
+    display: block;
+    box-sizing: border-box;
+    max-width: 100%;
+    font-size: 16px;
+  }
+}
+@media (max-width: 480px) {
+  .dates {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .dates .primary {
+    margin-top: 0;
   }
 }
 @media (max-width: 360px) {
-  .dates {
-    grid-template-columns: 1fr;
-  }
   nav button {
     font-size: 12px;
     padding: 6px;
