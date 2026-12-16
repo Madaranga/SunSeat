@@ -24,7 +24,7 @@ try {
     assert(r.ok());
     const data = await r.json();
     await page.getByText("Sit on the " + data.best + " side").waitFor();
-    await page.locator(".leaflet-interactive").first().waitFor();
+    await page.locator(".leaflet-interactive:visible").first().waitFor();
     assert(
       await page.evaluate(
         () => document.documentElement.scrollWidth <= innerWidth,
@@ -34,6 +34,13 @@ try {
       .locator("section.card")
       .first()
       .screenshot({ path: "../docs/live-" + width + ".png" });
+    await page
+      .locator(".leaflet-interactive:visible")
+      .first()
+      .evaluate((el) =>
+        el.dispatchEvent(new MouseEvent("click", { bubbles: true })),
+      );
+    await page.getByText(/Azimuth/).waitFor();
     await page.getByLabel("Toggle theme").click();
     await page.locator(".app.dark").waitFor();
     console.log("Verified", width, data.best, data.provider);
