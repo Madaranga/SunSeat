@@ -30,3 +30,23 @@ def test_analysis(monkeypatch):
         properties=dict(segments=[dict(distance=100,steps=[dict(way_points=[0,1],duration=60)])]))]))
     assert len(client.post('/compare',json=trip).json())==3
     assert client.post('/analysis',json=trip).json()['seconds']==60
+
+
+def test_gps():
+    response=client.post('/live',json=dict(previous=[0,0],point=[.001,0],accuracy=5,elapsed=10))
+    assert response.json()['bearing']==90
+
+
+def test_dst():
+    gap=dict(trip,start=[-74,40.71],departure='2026-03-08T02:30')
+    assert client.post('/analysis',json=gap).status_code==422
+
+
+def test_cross_zone():
+    from app.models import Trip
+    from app.analysis import analyze
+    t=Trip(**dict(trip,end=[-0.1276,51.5072]))
+    # Synthetic time zone conversion fixture
+    d=analyze(t,dict(points=[t.start,t.end],steps=[(0,1,3600)],distance=1,provider='test'))
+    assert d['destination']=='Europe/London'
+    assert d['arrival'].hour==3 and d['arrival'].minute==30
