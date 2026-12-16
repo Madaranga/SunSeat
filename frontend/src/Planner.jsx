@@ -157,23 +157,27 @@ export default function Planner({ onResult }) {
           <div className="dates grid gap-4 mt-5">
             <label>
               Departure date
-              <input
-                className="field"
-                type="date"
-                required
-                value={date}
-                onChange={(e) => setDate(e.target.value)}
-              />
+              <span className="picker-box">
+                <input
+                  className="field"
+                  type="date"
+                  required
+                  value={date}
+                  onChange={(e) => setDate(e.target.value)}
+                />
+              </span>
             </label>
             <label>
               Departure time
-              <input
-                className="field"
-                type="time"
-                required
-                value={time}
-                onChange={(e) => setTime(e.target.value)}
-              />
+              <span className="picker-box">
+                <input
+                  className="field"
+                  type="time"
+                  required
+                  value={time}
+                  onChange={(e) => setTime(e.target.value)}
+                />
+              </span>
             </label>
             <button className="primary">
               {busy ? (
