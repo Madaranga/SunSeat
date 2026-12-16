@@ -50,3 +50,8 @@ def test_cross_zone():
     d=analyze(t,dict(points=[t.start,t.end],steps=[(0,1,3600)],distance=1,provider='test'))
     assert d['destination']=='Europe/London'
     assert d['arrival'].hour==3 and d['arrival'].minute==30
+
+
+def test_malformed_provider(monkeypatch):
+    monkeypatch.setattr(providers,'fetch',lambda *args: {})
+    assert client.post('/route',json=trip).status_code==502

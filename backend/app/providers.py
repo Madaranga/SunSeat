@@ -24,6 +24,19 @@ def osrm(data):
 
 
 def road(pair):
+    try:
+        result = _road(pair)
+        points, steps = result["points"], result["steps"]
+        if len(points)<2 or any(not 0<=i<=j<len(points) or t<0 for i,j,t in steps):
+            raise ValueError()
+        if sum(t for i,j,t in steps)>604800:
+            raise HTTPException(422,"Split journeys longer than a week")
+        return result
+    except (ValueError,KeyError,IndexError,TypeError):
+        raise HTTPException(502,"Routing provider returned incomplete geometry")
+
+
+def _road(pair):
     if os.getenv('ORS_API_KEY'):
         data = fetch('https://api.openrouteservice.org/v2/directions/driving-car/geojson',
                      dict(coordinates=[pair.start,pair.end]))
