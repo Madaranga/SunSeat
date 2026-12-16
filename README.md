@@ -28,7 +28,7 @@ npm.cmd run build
 Set-Location ..
 ```
 
-On Windows, open **Start SunSeat.cmd** and visit http://127.0.0.1:8020 with Swagger at http://127.0.0.1:8020/api/docs. For other systems activate the virtual environment, change into backend and run `python -m uvicorn local:site --port 8020`. Rebuild after frontend changes.
+On Windows, double-click **Start SunSeat.cmd**. It opens the built app in your browser after startup. Leave the window open and use the URL printed there. It tries port 8020, then 18012, then an available loopback port. Add /api/docs to that address for Swagger. History belongs to each browser origin, so changing ports can show a separate history. For other systems activate the virtual environment, change into backend and run `python -m uvicorn local:site --port 8020`. Rebuild after frontend changes.
 
 For hot frontend development run `python -m uvicorn app.main:app --port 8012` inside backend with the environment active. Run `npm run dev` inside frontend in a second terminal. Open http://localhost:5173. Vite forwards /api to Uvicorn. Standalone Swagger is at http://127.0.0.1:8012/docs.
 
