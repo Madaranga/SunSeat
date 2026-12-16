@@ -2,20 +2,24 @@ import os
 import time
 from functools import lru_cache
 from threading import Lock
+
 from .providers import fetch
 
 lock = Lock()
-next_request = 0.
+next_request = 0.0
 
 
 @lru_cache(maxsize=512)
 def lookup(q):
     global next_request
-    if time.monotonic()<next_request:
-        time.sleep(next_request-time.monotonic())
-    base = os.getenv('NOMINATIM_URL','https://nominatim.openstreetmap.org')
+    if time.monotonic() < next_request:
+        time.sleep(next_request - time.monotonic())
+    base = os.getenv("NOMINATIM_URL", "https://nominatim.openstreetmap.org")
     try:
-        data = fetch(base+'/search',params=dict(q=q,format='jsonv2',limit=6))
+        data = fetch(base + "/search", params=dict(q=q, format="jsonv2", limit=6))
     finally:
-        next_request = time.monotonic()+1.05
-    return [dict(name=p['display_name'],point=[float(p['lon']),float(p['lat'])]) for p in data]
+        next_request = time.monotonic() + 1.05
+    return [
+        dict(name=p["display_name"], point=[float(p["lon"]), float(p["lat"])])
+        for p in data
+    ]
