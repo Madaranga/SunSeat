@@ -204,6 +204,25 @@ label {
 .picker-box {
   display: block;
 }
+.picker-box input.field {
+  display: block;
+  position: relative;
+  text-align: center;
+}
+.picker-box input::-webkit-date-and-time-value {
+  text-align: center;
+  min-width: 0;
+}
+.picker-box input::-webkit-datetime-edit {
+  display: flex;
+  justify-content: center;
+  padding: 0;
+}
+.picker-box input::-webkit-calendar-picker-indicator {
+  position: absolute;
+  inset-inline-end: clamp(2px, 4vw - 10px, 14px);
+  margin: 0;
+}
 .dates {
   grid-template-columns: 1fr 1fr 1.15fr;
   align-items: end;
@@ -381,7 +400,6 @@ details {
     outline: 2px solid var(--green);
   }
   .dates input.field {
-    display: block;
     box-sizing: border-box;
     min-inline-size: 0;
     max-inline-size: 100%;
@@ -391,10 +409,6 @@ details {
     outline: none;
     padding-inline: 6px;
     font-size: clamp(14px, 3.8vw, 16px);
-  }
-  .dates input::-webkit-date-and-time-value {
-    text-align: left;
-    min-width: 0;
   }
 }
 @media (max-width: 480px) {
