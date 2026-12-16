@@ -64,9 +64,13 @@ export function useTravel() {
         gps: denied ? "Blocked" : "Unavailable",
         message: denied
           ? "GPS permission denied. Allow location to use live mode."
-          : "GPS unavailable. Try again outdoors.",
+          : "GPS unavailable. Move outdoors or check your location settings.",
       });
-      setRunning(false);
+      // watchPosition can recover after a timeout or unavailable fix.
+      if (denied || !gps) {
+        active = false;
+        setRunning(false);
+      }
     }
     if (!gps) {
       fail({});
@@ -183,7 +187,7 @@ export function useTravel() {
       if (
         active &&
         lastSample &&
-        Date.now() - lastSample >= 8000 &&
+        Date.now() - lastSample >= 6000 &&
         gps.getCurrentPosition
       ) {
         gps.getCurrentPosition(

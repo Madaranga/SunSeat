@@ -132,3 +132,13 @@ test("late response after losing accuracy cannot restore a recommendation", asyn
   has("GPS · Weak signal");
   expect(screen.queryByText(/Choose/)).toBeNull();
 });
+test("temporary GPS failure followed by a fix keeps the watch running", async () => {
+  const { gps, emit } = setup();
+  act(() => gps.watchPosition.mock.calls[0][1]({ code: 2 }));
+  has("GPS · Unavailable");
+  await emit(80);
+  await emit(80);
+  has("Stop tracking");
+  has("Stationary");
+  expect(gps.clearWatch).not.toHaveBeenCalled();
+});
