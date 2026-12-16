@@ -12,6 +12,7 @@ import { api } from "./api";
 vi.mock("./api", () => ({ api: vi.fn() }));
 vi.mock("./RouteMap", () => ({ default: () => null }));
 afterEach(() => {
+  localStorage.clear();
   cleanup();
   vi.unstubAllGlobals();
   vi.useRealTimers();
@@ -39,6 +40,7 @@ test("defaults to GPS and sends its coordinates only on submit", async () => {
   locate();
   expect(field("From").value).toBe("Current location");
   expect(api).not.toHaveBeenCalled();
+  expect(localStorage.getItem("sunseat.places")).toBeNull();
   await act(async () => fireEvent.click(screen.getByText("Find my seat")));
   expect(api).toHaveBeenCalledWith(
     "analysis",
@@ -105,4 +107,44 @@ test.each([
   const sun = container.querySelector(".diagram .lucide-sun");
   if (angle === null) expect(sun).toBeNull();
   else expect(sun.style.transform).toContain("rotate(" + angle + "deg)");
+});
+
+test("Sri Lankan results come first and a tapped place survives remount", async () => {
+  const k = { name: "Kalutara", point: [79.96, 6.58], timezone: "Asia/Colombo" };
+  const foreign = { name: "Kolkata", point: [88.36, 22.57], timezone: "Asia/Kolkata" };
+  const names = () => Array.from(
+    document.querySelectorAll(".choices button"), (b) => b.textContent,
+  );
+  mount();
+  api.mockResolvedValue([foreign, k]);
+  fireEvent.change(field("To"), { target: { value: "Ka" } });
+  await act(async () => fireEvent.keyDown(field("To"), { key: "Enter" }));
+  expect(names()).toEqual(["Kalutara", "Kolkata", "Search worldwide"]);
+  fireEvent.click(screen.getByText("Kalutara"));
+  cleanup();
+  mount();
+  fireEvent.change(field("From"), { target: { value: " k" } });
+  expect(names()).toEqual(["Kalutara", "Kandy", "Search worldwide"]);
+  fireEvent.click(screen.getByText("Kalutara"));
+  expect(field("From").value).toBe("Kalutara");
+  expect(JSON.parse(localStorage.getItem("sunseat.places"))).toEqual([k]);
+  fireEvent.click(screen.getByText("Clear history"));
+  fireEvent.change(field("From"), { target: { value: "K" } });
+  expect(names()).toEqual(["Kandy", "Search worldwide"]);
+  expect(api).toHaveBeenCalledTimes(1);
+});
+
+test("prefixes reuse old journeys, prefer Sri Lanka and exclude interior matches", () => {
+  const place = (name, timezone = "Asia/Colombo") => ({ name, timezone, point: [80, 7] });
+  localStorage.trips = JSON.stringify([
+    [place("Manchester", "Europe/London"), place("Moratuwa")],
+    [place("Matara"), place("Mannar")],
+  ]);
+  mount();
+  fireEvent.change(field("To"), { target: { value: "m" } });
+  const options = document.querySelectorAll(".choices button");
+  expect(Array.from(options, (b) => b.textContent)).toEqual([
+    "Moratuwa", "Matara", "Mannar", "Manchester", "Search worldwide",
+  ]);
+  expect(api).not.toHaveBeenCalled();
 });

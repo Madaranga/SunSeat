@@ -98,8 +98,9 @@ export default function App() {
               The planner asks for your current location once when it opens. You
               can decline and type a starting point. Search terms go to
               Nominatim, endpoints to the routing provider, map areas to
-              OpenStreetMap and optional cloud requests to Open-Meteo. Recent
-              named trips stay in this browser until cleared. Live GPS stops
+              OpenStreetMap and optional cloud requests to Open-Meteo. Selected
+              places and recent named trips stay in this browser until you
+              clear history. Live GPS stops
               when you leave Live travel.
             </p>
           </section>

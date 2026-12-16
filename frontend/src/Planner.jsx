@@ -7,6 +7,19 @@ import {
 } from "lucide-react";
 import { api } from "./api";
 import Place, { cities } from "./Place";
+function uniquePlaces(places) {
+  const seen = new Set();
+  return places.filter((place) => {
+    if (!place || place.gps || typeof place.name !== "string" ||
+        !Array.isArray(place.point) || place.point.length !== 2 ||
+        !place.point.every(Number.isFinite)) return false;
+    const key = place.name.trim().toLowerCase();
+    if (!key || seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 function localNow(timeZone) {
   const parts = new Intl.DateTimeFormat("en-GB", {
     timeZone,
@@ -54,6 +67,24 @@ export default function Planner({ onResult }) {
       return [];
     }
   });
+  const [places, setPlaces] = useState(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem("sunseat.places") || "[]");
+      return Array.isArray(saved) ? uniquePlaces(saved).slice(0, 30) : [];
+    } catch {
+      return [];
+    }
+  });
+  const suggestions = uniquePlaces([...places, ...recent.flat(), ...cities]);
+  function remember(place) {
+    const next = uniquePlaces([place, ...places]).slice(0, 30);
+    setPlaces(next);
+    try {
+      localStorage.setItem("sunseat.places", JSON.stringify(next));
+    } catch {
+      warn("Place suggestions will only be available while this planner is open.");
+    }
+  }
   const [busy, wait] = useState(false),
     [error, warn] = useState("");
   async function submit(e) {
@@ -109,7 +140,7 @@ export default function Planner({ onResult }) {
         <h2>Plan your journey</h2>
         <fieldset disabled={busy}>
           <div className="locations grid items-end gap-2">
-            <Place value={a} set={A} from recent={recent.flat()} />
+            <Place value={a} set={A} from recent={suggestions} remember={remember} />
             <button
               type="button"
               className="swap"
@@ -121,7 +152,7 @@ export default function Planner({ onResult }) {
             >
               <ArrowLeftRight size={18} />
             </button>
-            <Place value={b} set={B} recent={recent.flat()} />
+            <Place value={b} set={B} recent={suggestions} remember={remember} />
           </div>
           <div className="dates grid gap-4 mt-5">
             <label>
@@ -164,10 +195,10 @@ export default function Planner({ onResult }) {
         </small>
         {error && <p role="alert">{error}</p>}
       </form>
-      {!!recent.length && (
+      {(recent.length > 0 || places.length > 0) && (
         <div className="flex gap-3 items-center flex-wrap my-4 text-sm">
           <History size={16} />
-          Recent{" "}
+          {recent.length ? "Recent" : "Saved place suggestions"}{" "}
           {recent.map(([x, y]) => (
             <button
               key={x.name + y.name}
@@ -182,10 +213,16 @@ export default function Planner({ onResult }) {
           <button
             onClick={() => {
               save([]);
-              localStorage.removeItem("trips");
+              setPlaces([]);
+              try {
+                localStorage.removeItem("trips");
+                localStorage.removeItem("sunseat.places");
+              } catch {
+                warn("Could not clear saved history on this device.");
+              }
             }}
           >
-            Clear
+            Clear history
           </button>
         </div>
       )}

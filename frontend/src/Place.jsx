@@ -13,7 +13,12 @@ export const cities = [
   ["Anuradhapura", 80.403, 8.31],
   ["Trincomalee", 81.215, 8.588],
 ].map(([name, x, y]) => ({ name, point: [x, y], timezone: "Asia/Colombo" }));
-export default function Place({ value, set, from, recent }) {
+// A stable sort preserves recency within each group.
+function sriLankaFirst(a, b) {
+  return Number(b.timezone === "Asia/Colombo") - Number(a.timezone === "Asia/Colombo");
+}
+
+export default function Place({ value, set, from, recent, remember }) {
   const [open, show] = useState(false),
     [matches, list] = useState(null),
     [note, say] = useState("");
@@ -52,17 +57,11 @@ export default function Place({ value, set, from, recent }) {
     if (from && value.initial) gps();
   }, []);
   const label = from ? "From" : "To";
-  const choices =
-    matches ||
-    [
-      ...new Map(
-        [...cities, ...recent]
-          .filter((p) =>
-            p.name.toLowerCase().includes(value.name.toLowerCase()),
-          )
-          .map((p) => [p.name, p]),
-      ).values(),
-    ].slice(0, 5);
+  const prefix = value.name.trim().toLowerCase();
+  const choices = matches ?? recent
+    .filter((p) => p.name.trim().toLowerCase().startsWith(prefix))
+    .sort(sriLankaFirst)
+    .slice(0, 5);
   async function search() {
     if (value.name.trim().length < 2) return say("Enter at least two letters");
     const id = ++request.current;
@@ -71,7 +70,7 @@ export default function Place({ value, set, from, recent }) {
     try {
       const data = await api("search?q=" + encodeURIComponent(value.name));
       if (current.current !== value || id !== request.current) return;
-      list(data);
+      list([...data].sort(sriLankaFirst));
       show(true);
       say(data.length ? "" : "No places found");
     } catch (e) {
@@ -83,6 +82,7 @@ export default function Place({ value, set, from, recent }) {
   function choose(p) {
     request.current++;
     set(p);
+    if (!p.gps) remember(p);
     show(false);
     say("");
     list(null);
