@@ -81,3 +81,12 @@ def search(q: str = Query(min_length=2,max_length=120)):
         return lookup(q.strip().casefold())
     finally:
         lock.release()
+
+
+from .providers import fetch
+
+
+@app.get('/weather')
+def weather(lat: float=Query(ge=-90,le=90), lon: float=Query(ge=-180,le=180)):
+    return fetch('https://api.open-meteo.com/v1/forecast',
+                 params=dict(latitude=lat,longitude=lon,current='cloud_cover'))['current']
